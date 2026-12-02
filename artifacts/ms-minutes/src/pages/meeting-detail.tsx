@@ -150,6 +150,7 @@ export default function MeetingDetailPage() {
             className="w-full"
             showDownload={true}
             downloadFilename={`${(title || meeting.title).trim().replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)}-${new Date(meeting.createdAt).toISOString().slice(0, 10)}`}
+            downloadExtension={new URL(meeting.audioUrl, window.location.href).pathname.match(/\.([a-z0-9]+)$/i)?.[1] || 'mp3'}
           />
         </div>
       ) : (

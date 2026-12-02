@@ -144,10 +144,12 @@ export default function MeetingDetailPage() {
 
       {meeting.audioUrl ? (
         <div className="mb-5">
-          <AudioPlayer 
-            src={meeting.audioUrl} 
+          <AudioPlayer
+            src={meeting.audioUrl}
             title={`${title || meeting.title} - Original Audio`}
             className="w-full"
+            showDownload={true}
+            downloadFilename={`${(title || meeting.title).trim().replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)}-${new Date(meeting.createdAt).toISOString().slice(0, 10)}`}
           />
         </div>
       ) : (

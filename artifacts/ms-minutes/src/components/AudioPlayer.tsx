@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Square, Volume2, VolumeX, SkipBack, SkipForward } from 'lucide-react';
+import { Play, Pause, Square, Volume2, VolumeX, SkipBack, SkipForward, Download } from 'lucide-react';
 
 interface AudioPlayerProps {
   src: string;
   title?: string;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   className?: string;
+  showDownload?: boolean;
+  downloadFilename?: string;
+  downloadExtension?: string;
 }
 
 function formatTime(seconds: number): string {
@@ -15,7 +18,7 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, className = '' }: AudioPlayerProps) {
+export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, className = '', showDownload = false, downloadFilename = 'audio', downloadExtension }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const progressRef = useRef<HTMLInputElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -136,6 +139,16 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
     audio.currentTime = Math.min(duration, audio.currentTime + 10);
   };
 
+  const handleDownload = () => {
+    const extension = downloadExtension ?? new URL(src, window.location.href).pathname.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'webm';
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = `${downloadFilename}.${extension}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
@@ -215,7 +228,7 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
           >
             <SkipBack size={14} />
           </button>
-          
+
           <button
             onClick={skipForward}
             disabled={isLoading}
@@ -225,6 +238,17 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
             <SkipForward size={14} />
           </button>
 
+          {showDownload && (
+            <button
+              onClick={handleDownload}
+              disabled={isLoading}
+              className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-all hover:bg-background/60 hover:text-foreground disabled:opacity-50"
+              aria-label="Download audio"
+            >
+              <Download size={14} />
+            </button>
+          )}
+
           <div className="relative flex items-center gap-1.5">
             <button
               onClick={toggleMute}
@@ -233,7 +257,7 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
             >
               {isMuted || volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </button>
-            
+
             <input
               type="range"
               min="0"

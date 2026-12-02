@@ -30,6 +30,7 @@ export default function HomePage() {
     Array.from({ length: 48 }, (_, index) => 10 + ((index * 7) % 9)),
   );
   const { stage, progress, error, processing, processAudio } = useProcessAudio();
+  const recordingExtension = audioBlob?.type.split(/[;/]/)[1] || 'webm';
 
   const handleProcessAudio = async (blob: Blob, title: string) => {
     setUploadError('');
@@ -50,7 +51,7 @@ export default function HomePage() {
     const url = URL.createObjectURL(audioBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${title || 'recording'}-${new Date().toISOString().slice(0, 10)}.${audioBlob.type.split('/')[1] || 'webm'}`;
+    a.download = `${title || 'recording'}-${new Date().toISOString().slice(0, 10)}.${recordingExtension}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -275,10 +276,13 @@ export default function HomePage() {
 
           {audioBlob && (
             <div className="mt-4">
-              <AudioPlayer 
-                src={audioUrl} 
+              <AudioPlayer
+                src={audioUrl}
                 title={`Recording Preview - ${title || 'Untitled'}`}
                 className="w-full"
+                showDownload={true}
+                downloadFilename={`${title || 'recording'}-${new Date().toISOString().slice(0, 10)}`}
+                downloadExtension={recordingExtension}
               />
             </div>
           )}

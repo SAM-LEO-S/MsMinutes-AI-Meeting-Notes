@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Square, Volume2, VolumeX, SkipBack, SkipForward, Download } from 'lucide-react';
+import { Play, Pause, Square, Volume2, VolumeX, SkipBack, SkipForward, Download, LoaderCircle } from 'lucide-react';
 
 interface AudioPlayerProps {
   src: string;
@@ -28,6 +28,8 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
   const [isMuted, setIsMuted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [buffered, setBuffered] = useState(0);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -139,14 +141,33 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
     audio.currentTime = Math.min(duration, audio.currentTime + 10);
   };
 
-  const handleDownload = () => {
-    const extension = downloadExtension ?? new URL(src, window.location.href).pathname.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'webm';
-    const a = document.createElement('a');
-    a.href = src;
-    a.download = `${downloadFilename}.${extension}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const handleDownload = async () => {
+    setDownloadError('');
+    setIsDownloading(true);
+    try {
+      const source = new URL(src, window.location.href);
+      const extension = downloadExtension ?? source.pathname.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'webm';
+      const anchor = document.createElement('a');
+      anchor.href = source.href;
+      anchor.download = `${downloadFilename}.${extension}`;
+
+      if (source.origin !== window.location.origin && (source.protocol === 'https:' || source.protocol === 'http:')) {
+        // Download attributes are ignored for cross-origin audio links.
+        const response = await fetch(source);
+        if (!response.ok) throw new Error('Audio download failed');
+        const objectUrl = URL.createObjectURL(await response.blob());
+        anchor.href = objectUrl;
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      }
+
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch {
+      setDownloadError('Could not download the audio. Try again.');
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
@@ -241,11 +262,11 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
           {showDownload && (
             <button
               onClick={handleDownload}
-              disabled={isLoading}
+              disabled={isDownloading}
               className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-all hover:bg-background/60 hover:text-foreground disabled:opacity-50"
-              aria-label="Download audio"
+              aria-label={isDownloading ? 'Downloading audio' : 'Download audio'}
             >
-              <Download size={14} />
+              {isDownloading ? <LoaderCircle size={14} className="animate-spin" /> : <Download size={14} />}
             </button>
           )}
 
@@ -271,6 +292,7 @@ export function AudioPlayer({ src, title = 'Audio Playback', onTimeUpdate, class
           </div>
         </div>
       </div>
+      {downloadError && <p className="px-4 pb-3 text-xs text-rose-300" role="alert">{downloadError}</p>}
     </div>
   );
 }

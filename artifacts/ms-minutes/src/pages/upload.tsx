@@ -4,6 +4,9 @@ import { Link } from 'wouter';
 import { PageHeading } from '@/components/app-shell';
 import { useProcessAudio } from '@/hooks/use-process-audio';
 
+const MAX_AUDIO_MB = 200;
+const MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024;
+
 function humanSize(size: number) {
   return size < 1_000_000 ? `${(size / 1024).toFixed(0)} KB` : `${(size / 1_000_000).toFixed(1)} MB`;
 }
@@ -15,7 +18,6 @@ export default function UploadPage() {
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState('');
   const { stage, progress, error, processing, processAudio } = useProcessAudio();
-  const maxAudioBytes = 50 * 1024 * 1024;
   const supportedAudioMimeTypes = new Set([
     'audio/aac',
     'audio/flac',
@@ -38,8 +40,8 @@ export default function UploadPage() {
       return;
     }
     setLocalError('');
-    if (picked.size > maxAudioBytes) {
-      setLocalError('Choose an audio file that is 200 MB or smaller. Large files will be compressed before storage.');
+    if (picked.size > MAX_AUDIO_BYTES) {
+      setLocalError(`Choose an audio file that is ${MAX_AUDIO_MB} MB or smaller. Large files will be compressed before storage.`);
       setFile(null);
       return;
     }
@@ -73,7 +75,7 @@ export default function UploadPage() {
             <div className={`mb-4 grid size-14 place-items-center rounded-[20px] shadow-sm transition ${dragging ? 'bg-primary text-primary-foreground' : 'bg-card text-primary'}`}><UploadCloud size={25} /></div>
             <span className="font-serif text-lg font-bold tracking-tight">{dragging ? 'Drop it here' : 'Drop your audio here'}</span>
             <span className="mt-1.5 text-xs text-muted-foreground">or choose a file from your device</span>
-            <span className="mt-5 rounded-full border border-border bg-card/75 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground">MP3 · WAV · M4A · AAC · OGG · FLAC · WEBM · MAX 200 MB</span>
+            <span className="mt-5 rounded-full border border-border bg-card/75 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground">MP3 · WAV · M4A · AAC · OGG · FLAC · WEBM · MAX {MAX_AUDIO_MB} MB</span>
           </button>
           <input ref={input} type="file" accept="audio/aac,audio/flac,audio/mp4,audio/mpeg,audio/ogg,audio/opus,audio/wav,audio/webm,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.webm" className="hidden" onChange={(event) => selectFile(event.target.files?.[0])} data-testid="input-audio-file" />
 
